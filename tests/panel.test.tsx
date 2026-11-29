@@ -24,10 +24,12 @@ const DASH = {
 function engine(on: any, store: Record<string, unknown> = {}, wide = true) {
   const panes: any[] = []
   const status: (string | undefined)[] = []
+  const placing = { wide }
   on('command.register', () => ({ value: { command: 'loadout' } }))
   on('ui.open', (_: unknown, e: any) => {
-    panes.splice(0, panes.length, { id: e.id, title: e.title, isShown: wide, isFocused: false, isPlaced: wide })
-    return { value: { isPlaced: wide } }
+    const placed = placing.wide
+    panes.splice(0, panes.length, { id: e.id, title: e.title, isShown: placed, isFocused: false, isPlaced: placed })
+    return { value: placed ? { isPlaced: true } : { isPlaced: false, reason: 'needs 144 columns, has 90' } }
   })
   on('ui.close', () => (panes.splice(0), {}))
   on('ui.panes', () => ({ value: [...panes] }))
@@ -72,7 +74,7 @@ function engine(on: any, store: Record<string, unknown> = {}, wide = true) {
       },
     },
   }))
-  return { store, status }
+  return { store, status, placing }
 }
 
 const text = async (ui: any, pattern: RegExp) => (await ui.find({ type: 'Text', text: pattern }))?.text
@@ -101,7 +103,12 @@ test('dashboard, search, favorites, checks and the prompt note', async ($, on) =
   await ui.input({ key: 'q', text: 'plan first', kind: 'change' })
   expect(await text(ui, /^planner $/)).toBe('planner ')
   expect(await text(ui, /grilling/)).toBeUndefined()
-  await ui.input({ key: 'q', text: '', kind: 'change' })
+  // Enter: the search stays visible beside the list, and clearing it brings everything back.
+  await ui.input({ key: 'q', text: 'plan first', kind: 'submit' })
+  expect(await text(ui, /Matches for/)).toBe('Matches for "plan first" ')
+  await ui.press({ key: 'clearq' })
+  expect(await text(ui, /Matches for/)).toBeUndefined()
+  expect(await text(ui, /grilling/)).toMatch(/grilling/)
 
   // Favorite shows in the ★ tab and is saved.
   await ui.press({ key: 'f:mattpocock-skills:grilling' })
@@ -179,7 +186,7 @@ test("two sessions sharing the store keep each other's uses and favorites", asyn
 })
 
 test('narrow terminal: the bar stays until the panel is drawn, and the toggle opens it', async ($, on) => {
-  const { status } = engine(on, { isOpen: true, 'seeded-2': true }, false)
+  const { status, placing } = engine(on, { isOpen: true, 'seeded-2': true }, false)
   on('ui.render', ($: any, e: any) => {
     const { Text } = $.ui.resolve(e)
     return <Text>engine bar</Text>
@@ -191,8 +198,18 @@ test('narrow terminal: the bar stays until the panel is drawn, and the toggle op
   await bar.unmount()
   expect(status.at(-1)).toBe('MCP: Roblox ✗ · Notion ✓')
 
+  // Asked, the engine places it at any width.
+  placing.wide = true
   const ran = await $.command.run({ command: 'loadout' } as any)
   expect((ran as any).text).toBe('Loadout opened.')
+})
+
+test('when Claude Code does not draw the panel, /loadout says why instead of "opened"', async ($, on) => {
+  engine(on, { 'seeded-2': true }, false)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+
+  const ran = await $.command.run({ command: 'loadout' } as any)
+  expect((ran as any).text).toBe('Loadout is open but Claude Code did not draw it: needs 144 columns, has 90')
 })
 
 test('a /command that never reaches Claude keeps the off-note for the next prompt', async ($, on) => {

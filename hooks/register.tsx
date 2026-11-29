@@ -134,8 +134,9 @@ async function openPane($: EngineInterface) {
   await update($, isOpen, () => true)
   await $.store.set(K.isOpen, true)
   await readDash($)
-  const { isPlaced } = await $.ui.open({ id: PANE, title: TITLE })
-  if (isPlaced) $.ui.status(undefined) // MCP line moves into the panel; an undrawn pane keeps it below
+  const opened = await $.ui.open({ id: PANE, title: TITLE })
+  if (opened.isPlaced) $.ui.status(undefined) // MCP line moves into the panel; an undrawn pane keeps it below
+  return opened
 }
 
 export const register: Register = on => {
@@ -180,7 +181,9 @@ export const register: Register = on => {
       return { text: 'Loadout closed.' }
     }
     await loadSkills($) // refresh: skills installed mid-session show up
-    await openPane($)
+    const opened = await openPane($)
+    // Say why instead of claiming it opened: the person otherwise sees nothing at all.
+    if (!opened.isPlaced) return { text: `Loadout is open but Claude Code did not draw it: ${opened.reason}` }
 
     return { text: 'Loadout opened.' }
   })
@@ -358,6 +361,13 @@ export const register: Register = on => {
             onSubmit={v => void update($, query, () => v)}
           />
         </Box>
+        {/* Enter empties the field but the filter stays: show what is filtering, and a way out. */}
+        {q.trim() !== '' && (
+          <Box flexDirection="row">
+            <Text dimColor>Matches for "{q.trim()}" </Text>
+            <Button key="clearq" plain label="· clear search" onPress={() => update($, query, () => '')} />
+          </Box>
+        )}
         <Box flexDirection="row">
           {TABS.map(x => (
             <Button
