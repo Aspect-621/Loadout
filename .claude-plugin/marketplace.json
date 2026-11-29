@@ -1,0 +1,13 @@
+{
+  "name": "loadout",
+  "description": "Loadout for Claude Code: your session dashboard and every installed skill, one keypress away.",
+  "owner": {
+    "name": "Aspect-621"
+  },
+  "plugins": [
+    {
+      "name": "loadout",
+      "source": "./"
+    }
+  ]
+}
