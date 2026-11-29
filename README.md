@@ -103,7 +103,7 @@ jq -n --arg model "$model" --arg effort "$effort" --arg ctx "$ctx" --arg cache "
 | Fold a group you never use | Click its heading in **All** |
 
 - **Mouse or keyboard:** clicks reach the panel in Claude Code's fullscreen terminal layout. Otherwise move the focus to the panel and use Tab, the arrow keys and Enter.
-- **Where it sits:** in fullscreen it docks beside the chat when the terminal is about 110+ columns wide. On a narrower terminal, open it with `/loadout` and it shows inline.
+- **Where it sits:** in Claude Code's fullscreen layout it docks beside the chat when the terminal is about 110+ columns wide. Otherwise it opens above your prompt, about a third of the screen tall, and Claude Code may hide it while Claude is working. If Claude Code doesn't draw it, `/loadout` tells you why.
 - **The bar under the prompt** hides while the panel is shown, since the panel has the same numbers, and comes back when you close it.
 - **Kept between sessions:** favorites, folded groups, usage counts, and whether the panel was open.
 - **Reset every session:** checked skills, search, tab, open descriptions.
