@@ -233,9 +233,9 @@ export const register: Register = on => {
       )
     }
     if (off.length > 0) {
+      // Repeated every prompt like the on-note, so it outlasts long chats and compaction; re-checking removes it.
       notes.push(`The user switched these skills off in the side panel: ${off.map(n => '/' + n).join(', ')}. Stop following them.`)
     }
-    await update($, turnedOff, () => [])
 
     return next({ ...e, context: [...(e.context ?? []), notes.join('\n')] })
   })
@@ -244,6 +244,7 @@ export const register: Register = on => {
     const { Box, Text, Button, Input } = $.ui.resolve(e)
     const rows = await read($, skills)
     const on_ = await read($, checked)
+    const off = await read($, turnedOff)
     const open = await read($, expanded)
     const favs = await read($, favorites)
     const cols = await read($, collapsed)
@@ -382,6 +383,10 @@ export const register: Register = on => {
           <Text dimColor>{on_.length} on </Text>
           {on_.length > 0 && <Button key="none" plain label="· uncheck all" onPress={uncheckAll} />}
         </Box>
+        {/* Unchecking can't erase what Claude already read: say so where it happens. */}
+        {off.length > 0 && (
+          <Text dimColor>{`Off: ${off.map(n => '/' + n).join(', ')} · Claude is told to stop. What it already read stays in this chat.`}</Text>
+        )}
         {list}
       </Box>
     )

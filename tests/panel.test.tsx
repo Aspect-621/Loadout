@@ -125,12 +125,19 @@ test('dashboard, search, favorites, checks and the prompt note', async ($, on) =
   await $.prompt.submit({ text: 'hi', asUser: true } as any)
   expect(sent.join('\n')).toMatch(/switched these skills on.*\/mattpocock-skills:grilling/)
 
-  // Uncheck all: one off-note, then nothing.
+  // Uncheck all: the panel says what "off" means, and the off-note rides every prompt.
   await ui.press({ key: 'none' })
+  expect(await text(ui, /^Off:/)).toMatch(/\/mattpocock-skills:grilling .*stays in this chat/)
   await $.prompt.submit({ text: 'again', asUser: true } as any)
   expect(sent.join('\n')).toMatch(/switched these skills off.*grilling/)
   await $.prompt.submit({ text: 'third', asUser: true } as any)
-  expect(sent.length).toBe(0)
+  expect(sent.join('\n')).toMatch(/switched these skills off.*grilling/)
+
+  // Re-checking cancels the off-note and the Off line.
+  await ui.press({ key: 'c:mattpocock-skills:grilling' })
+  expect(await text(ui, /^Off:/)).toBeUndefined()
+  await $.prompt.submit({ text: 'fourth', asUser: true } as any)
+  expect(sent.join('\n')).not.toMatch(/switched these skills off/)
 
   // Folding a group is remembered.
   await ui.press({ key: 'h:Personal' })

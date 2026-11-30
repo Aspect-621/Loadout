@@ -1,6 +1,6 @@
 {
   "name": "loadout",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Equip your skills. A side panel with your Claude Code dashboard and every installed skill: search, favorites, recent and most used, check one to keep it on.",
   "author": { "name": "Aspect-621", "url": "https://github.com/Aspect-621" },
   "homepage": "https://github.com/Aspect-621/Loadout",
